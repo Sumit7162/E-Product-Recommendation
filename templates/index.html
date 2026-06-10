@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>NeonShop – Electronics Recommender</title>
+<style>
+/* ── NEON TOKENS ─────────────────────────────────────── */
+:root{
+  --bg:#050508;
+  --bg2:#08080f;
+  --surface:#0d0d18;
+  --surface2:#111120;
+  --surface3:#161628;
+  --border:rgba(0,255,200,.08);
+  --border2:rgba(0,255,200,.18);
+
+  --neon-green:#00ffcc;
+  --neon-pink:#ff2d78;
+  --neon-blue:#00aaff;
+  --neon-purple:#bf00ff;
+  --neon-yellow:#ffe600;
+  --neon-orange:#ff6b00;
+
+  --text:#e0ffe8;
+  --muted:#5a7a6a;
+  --muted2:#334a40;
+  --r:12px;
+
+  --glow-green:0 0 12px rgba(0,255,200,.5),0 0 40px rgba(0,255,200,.15);
+  --glow-pink:0 0 12px rgba(255,45,120,.5),0 0 40px rgba(255,45,120,.15);
+  --glow-blue:0 0 12px rgba(0,170,255,.5),0 0 40px rgba(0,170,255,.15);
+  --glow-purple:0 0 12px rgba(191,0,255,.5),0 0 40px rgba(191,0,255,.15);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* ── SCROLLBAR ───────────────────────────────────────── */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--neon-green);border-radius:99px;box-shadow:var(--glow-green)}
+
+/* ── NEON GRID BG ────────────────────────────────────── */
+body::before{
+  content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(0,255,200,.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,255,200,.03) 1px,transparent 1px);
+  background-size:40px 40px;
+}
+
+/* ── HEADER ──────────────────────────────────────────── */
+header{
+  position:sticky;top:0;z-index:300;
+  background:rgba(5,5,8,.92);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border2);
+  box-shadow:0 0 30px rgba(0,255,200,.05);
+}
+.hdr{display:flex;align-items:center;gap:14px;padding:12px 24px;flex-wrap:wrap}
+
+.logo{font-size:22px;font-weight:900;letter-spacing:-1px;white-space:nowrap;text-decoration:none}
+.logo .n1{color:var(--neon-green);text-shadow:var(--glow-green)}
+.logo .n2{color:var(--neon-pink);text-shadow:var(--glow-pink)}
+.logo small{display:block;font-size:9px;color:var(--muted);font-weight:400;letter-spacing:2px;text-transform:uppercase}
+
+.search-box{flex:1;min-width:220px;max-width:600px;display:flex;border-radius:8px;overflow:hidden;border:1px solid var(--border2);transition:.3s}
+.search-box:focus-within{border-color:var(--neon-green);box-shadow:var(--glow-green)}
+#catFilter{background:var(--surface2);border:none;border-right:1px solid var(--border2);color:var(--text);padding:10px 12px;font-size:12px;cursor:pointer;min-width:110px}
+#searchInput{flex:1;background:var(--surface);border:none;padding:10px 14px;color:var(--text);font-size:13px;outline:none}
+#searchInput::placeholder{color:var(--muted)}
+.search-btn{background:var(--neon-green);border:none;padding:0 18px;color:#000;font-weight:800;cursor:pointer;font-size:15px;transition:.2s}
+.search-btn:hover{background:#00ffaa;box-shadow:var(--glow-green)}
+
+.hdr-right{display:flex;gap:8px;margin-left:auto}
+.pill-btn{background:var(--surface2);border:1px solid var(--border2);border-radius:99px;padding:7px 16px;color:var(--muted);font-size:12px;cursor:pointer;transition:.3s;display:flex;align-items:center;gap:6px}
+.pill-btn:hover,.pill-btn.active{border-color:var(--neon-green);color:var(--neon-green);box-shadow:var(--glow-green)}
+.online-dot{width:7px;height:7px;border-radius:50%;background:var(--neon-green);box-shadow:var(--glow-green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* ── STATS BAR ───────────────────────────────────────── */
+.stats-bar{background:var(--surface);border-bottom:1px solid var(--border);padding:8px 24px;display:flex;gap:24px;overflow-x:auto}
+.stats-bar::-webkit-scrollbar{height:3px}
+.stat-item{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.stat-item .num{font-size:15px;font-weight:800;color:var(--neon-green);text-shadow:var(--glow-green)}
+.stat-item .lbl{font-size:11px;color:var(--muted)}
+
+/* ── NAV ─────────────────────────────────────────────── */
+nav{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 20px;display:flex;gap:2px;overflow-x:auto}
+.ntab{background:transparent;border:none;border-bottom:2px solid transparent;padding:13px 18px;color:var(--muted);font-size:13px;cursor:pointer;white-space:nowrap;transition:.25s;display:flex;align-items:center;gap:7px;letter-spacing:.3px}
+.ntab:hover{color:var(--text)}
+.ntab.active{color:var(--neon-green);border-bottom-color:var(--neon-green);text-shadow:var(--glow-green);font-weight:600}
+
+/* ── MAIN ────────────────────────────────────────────── */
+main{max-width:1440px;margin:0 auto;padding:28px 24px;position:relative;z-index:1}
+
+/* ── SECTION HEADER ──────────────────────────────────── */
+.sec-hdr{display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.sec-title{font-size:20px;font-weight:800;letter-spacing:-.3px}
+.ntag{display:inline-block;padding:3px 11px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase}
+.nt-green{background:rgba(0,255,200,.1);color:var(--neon-green);border:1px solid rgba(0,255,200,.3)}
+.nt-pink{background:rgba(255,45,120,.1);color:var(--neon-pink);border:1px solid rgba(255,45,120,.3)}
+.nt-blue{background:rgba(0,170,255,.1);color:var(--neon-blue);border:1px solid rgba(0,170,255,.3)}
+.nt-purple{background:rgba(191,0,255,.1);color:var(--neon-purple);border:1px solid rgba(191,0,255,.3)}
+.sec-sub{font-size:12px;color:var(--muted)}
+
+/* ── HERO ────────────────────────────────────────────── */
+.hero{
+  border-radius:16px;padding:40px;margin-bottom:32px;
+  background:linear-gradient(135deg,#050510 0%,#080818 50%,#050510 100%);
+  border:1px solid var(--border2);
+  position:relative;overflow:hidden;
+}
+.hero::before{content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at 20% 50%,rgba(0,255,200,.06) 0%,transparent 60%),
+             radial-gradient(ellipse at 80% 50%,rgba(255,45,120,.06) 0%,transparent 60%);
+}
+.hero-inner{position:relative;z-index:1;display:flex;align-items:center;gap:32px;flex-wrap:wrap}
+.hero-text h1{font-size:36px;font-weight:900;line-height:1.15;margin-bottom:10px}
+.hero-text h1 .g{color:var(--neon-green);text-shadow:var(--glow-green)}
+.hero-text h1 .p{color:var(--neon-pink);text-shadow:var(--glow-pink)}
+.hero-text p{font-size:14px;color:var(--muted);max-width:420px;line-height:1.7}
+.hero-chips{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.hchip{background:rgba(0,255,200,.07);border:1px solid rgba(0,255,200,.2);border-radius:99px;padding:6px 14px;font-size:12px;color:var(--neon-green);font-weight:600}
+.hero-right{margin-left:auto;text-align:center;display:flex;gap:28px}
+.hstat{text-align:center}
+.hstat-n{font-size:32px;font-weight:900;color:var(--neon-green);text-shadow:var(--glow-green);line-height:1}
+.hstat-l{font-size:11px;color:var(--muted);margin-top:4px;text-transform:uppercase;letter-spacing:1px}
+
+/* ── PRODUCT GRID ────────────────────────────────────── */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+
+/* ── HORIZONTAL SCROLL SECTION ───────────────────────── */
+.cat-section{margin-bottom:36px}
+.cat-section .sec-hdr{margin-bottom:14px}
+.hscroll{display:flex;gap:16px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x mandatory}
+.hscroll::-webkit-scrollbar{height:4px}
+.hscroll::-webkit-scrollbar-thumb{background:var(--neon-green);border-radius:99px}
+.hscroll .card{min-width:220px;max-width:220px;flex-shrink:0;scroll-snap-align:start}
+.see-all{background:transparent;border:1px solid var(--border2);border-radius:var(--r);min-width:120px;max-width:120px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:.25s;color:var(--neon-green);font-size:13px;font-weight:700;letter-spacing:.5px}
+.see-all:hover{border-color:var(--neon-green);box-shadow:var(--glow-green);background:rgba(0,255,200,.04)}
+.see-all .arrow{font-size:24px}
+
+/* ── CARD ────────────────────────────────────────────── */
+.card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  overflow:hidden;cursor:pointer;
+  transition:transform .25s,border-color .25s,box-shadow .25s;
+  display:flex;flex-direction:column;
+  position:relative;
+}
+.card::before{
+  content:'';position:absolute;inset:0;border-radius:var(--r);
+  background:linear-gradient(135deg,rgba(0,255,200,.03),transparent);
+  opacity:0;transition:.25s;
+}
+.card:hover{transform:translateY(-6px);border-color:var(--neon-green);box-shadow:var(--glow-green);}
+.card:hover::before{opacity:1}
+.card:hover .card-img img{transform:scale(1.08)}
+
+.card-img{background:#0a0a12;height:170px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+.card-img img{width:100%;height:100%;object-fit:cover;transition:transform .3s;display:block}
+.card-bdg{position:absolute;top:8px;left:8px;padding:3px 9px;border-radius:4px;font-size:10px;font-weight:800;letter-spacing:.5px}
+.bdg-hot{background:var(--neon-pink);color:#fff;box-shadow:var(--glow-pink)}
+.bdg-top{background:var(--neon-green);color:#000;box-shadow:var(--glow-green)}
+.bdg-new{background:var(--neon-blue);color:#fff;box-shadow:var(--glow-blue)}
+
+.card-body{padding:12px;display:flex;flex-direction:column;flex:1}
+.card-brand{font-size:9px;text-transform:uppercase;letter-spacing:1.5px;color:var(--neon-blue);font-weight:700;margin-bottom:3px}
+.card-cat{font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--neon-green);font-weight:600;margin-bottom:4px}
+.card-name{font-size:12px;font-weight:700;margin-bottom:5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card-desc{font-size:11px;color:var(--muted);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;flex:1;margin-bottom:10px}
+.card-bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-top:auto}
+.card-price{font-size:16px;font-weight:900;color:var(--neon-yellow);text-shadow:0 0 10px rgba(255,230,0,.3)}
+.card-price small{display:block;font-size:9px;color:var(--muted);font-weight:400;text-shadow:none}
+.card-stars{font-size:10px;color:var(--neon-yellow)}
+.card-btn{width:100%;background:transparent;border:1px solid var(--neon-green);border-radius:7px;padding:8px;color:var(--neon-green);font-size:11px;font-weight:700;cursor:pointer;margin-top:9px;transition:.25s;letter-spacing:.5px;text-transform:uppercase}
+.card-btn:hover{background:var(--neon-green);color:#000;box-shadow:var(--glow-green)}
+
+/* ── CATEGORY PILLS ──────────────────────────────────── */
+.cat-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+.cpill{background:var(--surface2);border:1px solid var(--border);border-radius:99px;padding:7px 16px;font-size:12px;cursor:pointer;transition:.25s;color:var(--muted)}
+.cpill:hover,.cpill.active{background:rgba(0,255,200,.08);border-color:var(--neon-green);color:var(--neon-green);box-shadow:var(--glow-green);font-weight:600}
+
+/* ── USER PANEL ──────────────────────────────────────── */
+.user-panel{
+  background:var(--surface);border:1px solid var(--border2);
+  border-radius:var(--r);padding:20px;margin-bottom:24px;
+  display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+  box-shadow:inset 0 0 30px rgba(0,255,200,.02);
+}
+.uavatar{
+  width:50px;height:50px;border-radius:50%;
+  background:linear-gradient(135deg,var(--neon-green),var(--neon-blue));
+  display:flex;align-items:center;justify-content:center;font-size:20px;
+  box-shadow:var(--glow-green);flex-shrink:0;
+}
+.uinfo h3{font-size:15px;font-weight:700;color:var(--neon-green)}
+.uinfo p{font-size:12px;color:var(--muted);margin-top:2px}
+#userSelect{background:var(--surface2);border:1px solid var(--border2);border-radius:8px;padding:9px 14px;color:var(--text);font-size:12px;cursor:pointer;min-width:200px;margin-left:auto}
+#userSelect:focus{outline:none;border-color:var(--neon-green);box-shadow:var(--glow-green)}
+
+/* ── LOAD MORE ───────────────────────────────────────── */
+.load-more-wrap{text-align:center;margin-top:28px}
+.load-more{background:transparent;border:1px solid var(--neon-green);border-radius:8px;padding:12px 40px;color:var(--neon-green);font-size:13px;font-weight:700;cursor:pointer;transition:.25s;letter-spacing:.5px;text-transform:uppercase}
+.load-more:hover{background:var(--neon-green);color:#000;box-shadow:var(--glow-green)}
+
+/* ── MODAL ───────────────────────────────────────────── */
+.mbg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);backdrop-filter:blur(8px);z-index:600;align-items:center;justify-content:center;padding:16px}
+.mbg.open{display:flex}
+.modal{
+  background:var(--surface);border:1px solid var(--border2);
+  border-radius:18px;width:min(960px,100%);max-height:calc(100dvh - 32px);
+  overflow-x:hidden;overflow-y:auto;position:relative;
+  box-shadow:0 0 80px rgba(0,255,200,.1),0 0 160px rgba(0,255,200,.05);
+}
+.mclose{position:absolute;top:14px;right:14px;background:var(--surface2);border:1px solid var(--border2);border-radius:50%;width:34px;height:34px;color:var(--muted);font-size:16px;cursor:pointer;z-index:10;transition:.2s}
+.mclose:hover{border-color:var(--neon-pink);color:var(--neon-pink);box-shadow:var(--glow-pink)}
+.mgrid{display:grid;grid-template-columns:minmax(220px,34%) minmax(0,1fr);min-width:0}
+.mimg-side{background:var(--bg);border-radius:18px 0 0 18px;display:flex;align-items:center;justify-content:center;padding:20px;min-height:260px}
+.mimg-side img{width:100%;max-height:280px;object-fit:contain;border-radius:8px}
+.minfo{padding:28px 56px 28px 28px;min-width:0}
+.mcat{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--neon-green);font-weight:700;margin-bottom:6px;text-shadow:var(--glow-green)}
+.mname{font-size:20px;font-weight:900;margin-bottom:8px;line-height:1.3;overflow-wrap:anywhere}
+.mbrand{font-size:12px;color:var(--neon-blue);font-weight:600;margin-bottom:8px}
+.mstars{font-size:13px;color:var(--neon-yellow);margin-bottom:8px}
+.mstars span{color:var(--muted);font-size:11px}
+.mprice{font-size:30px;font-weight:900;color:var(--neon-yellow);text-shadow:0 0 20px rgba(255,230,0,.4);margin-bottom:12px}
+.mdesc{font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:20px;padding:14px;background:var(--surface2);border-radius:8px;border-left:3px solid var(--neon-green);overflow-wrap:anywhere}
+.mactions{display:flex;gap:10px;margin-bottom:22px}
+.mbtn-p{background:var(--neon-green);border:none;border-radius:8px;padding:12px 24px;color:#000;font-weight:800;font-size:13px;cursor:pointer;flex:1;transition:.25s;letter-spacing:.3px}
+.mbtn-p:hover{box-shadow:var(--glow-green);transform:translateY(-2px)}
+.mbtn-s{background:transparent;border:1px solid var(--neon-pink);border-radius:8px;padding:12px 20px;color:var(--neon-pink);font-weight:700;font-size:13px;cursor:pointer;transition:.25s}
+.mbtn-s:hover{background:rgba(255,45,120,.1);box-shadow:var(--glow-pink)}
+.mrecs-title{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:12px;display:flex;align-items:center;gap:8px;text-transform:uppercase;letter-spacing:.5px}
+.mrecs{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;max-width:100%;min-width:0}
+.mrecs::-webkit-scrollbar{height:3px}
+.mrecs::-webkit-scrollbar-thumb{background:var(--neon-green);border-radius:99px}
+.mc{flex:0 0 120px;width:120px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;overflow:hidden;cursor:pointer;transition:.2s}
+.mc:hover{border-color:var(--neon-green);box-shadow:var(--glow-green);transform:translateY(-3px)}
+.mc img{width:100%;height:75px;object-fit:cover;background:var(--bg)}
+.mc-body{padding:8px}
+.mc-name{font-size:10px;font-weight:600;margin-bottom:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
+.mc-price{font-size:11px;font-weight:800;color:var(--neon-yellow)}
+
+/* ── LOADING / EMPTY ─────────────────────────────────── */
+.loading{text-align:center;padding:60px;color:var(--muted)}
+.spin{display:inline-block;width:24px;height:24px;border:2px solid var(--surface3);border-top-color:var(--neon-green);border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-right:8px;box-shadow:var(--glow-green)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty{text-align:center;padding:80px 20px;color:var(--muted);grid-column:1/-1}
+.empty-icon{font-size:52px;margin-bottom:12px}
+.empty-ttl{font-size:18px;font-weight:700;color:var(--text);margin-bottom:6px}
+
+/* ── TOAST ───────────────────────────────────────────── */
+#toast{position:fixed;bottom:24px;right:24px;z-index:9999;background:var(--surface2);border:1px solid var(--neon-green);border-radius:10px;padding:12px 20px;font-size:13px;font-weight:600;color:var(--neon-green);box-shadow:var(--glow-green);transform:translateY(80px);opacity:0;transition:.3s;max-width:280px}
+#toast.show{transform:none;opacity:1}
+
+@media(max-width:640px){
+  .mgrid{grid-template-columns:1fr}
+  .mimg-side{border-radius:18px 18px 0 0;min-height:180px;padding:16px}
+  .mimg-side img{max-height:210px}
+  .minfo{padding:22px 18px 20px}
+  .mname{font-size:17px}
+  .mprice{font-size:26px}
+  .mactions{flex-direction:column}
+  .mbtn-p,.mbtn-s{width:100%}
+  .hero-right{display:none}
+  .hdr{padding:10px 14px}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="hdr">
+    <a class="logo" href="#">
+      <span class="n1">⚡Neon</span><span class="n2">Shop</span>
+      <small>AI Recommendation Engine</small>
+    </a>
+    <div class="search-box">
+      <select id="catFilter"><option value="">All Categories</option></select>
+      <input id="searchInput" type="text" placeholder="Search electronics products, brands…" onkeydown="if(event.key==='Enter')doSearch()"/>
+      <button class="search-btn" onclick="doSearch()">⚡</button>
+    </div>
+    <div class="hdr-right">
+      <button class="pill-btn" id="userPillBtn" onclick="gotoForYou()">
+        <span class="online-dot"></span><span id="hdrUser">Guest</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="stat-item"><div class="num" id="stProds">…</div><div class="lbl">Products</div></div>
+  <div class="stat-item"><div class="num" id="stRatings">…</div><div class="lbl">Total Ratings</div></div>
+  <div class="stat-item"><div class="num" id="stUsers">…</div><div class="lbl">Categories</div></div>
+  <div class="stat-item"><div class="num" id="stCats">…</div><div class="lbl">Categories</div></div>
+  <div class="stat-item"><div class="num" style="color:var(--neon-pink)">3</div><div class="lbl">Algorithms</div></div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <button class="ntab active" data-tab="home"     onclick="switchTab('home',this)">🏠 Home</button>
+  <button class="ntab"        data-tab="browse"   onclick="switchTab('browse',this)">⚡ Browse All</button>
+  <button class="ntab"        data-tab="foryou"   onclick="switchTab('foryou',this)">✨ For You</button>
+  <button class="ntab"        data-tab="category" onclick="switchTab('category',this)">📂 Categories</button>
+  <button class="ntab"        data-tab="search"   onclick="switchTab('search',this)">🔍 Search</button>
+</nav>
+
+<main>
+
+<!-- HOME -->
+<div id="tab-home">
+  <div class="hero">
+    <div class="hero-inner">
+      <div class="hero-text">
+        <h1><span class="g">AI-Powered</span><br/>Electronics <span class="p">Discovery</span></h1>
+        <p>Real Amazon electronics products. AI-powered recommendations — Content-Based similarity & Bayesian Popularity scoring. Built with Python Flask.</p>
+        <div class="hero-chips">
+          <span class="hchip">🤖 Collaborative Filtering</span>
+          <span class="hchip">📦 Content-Based</span>
+          <span class="hchip">🔥 Bayesian Popularity</span>
+        </div>
+      </div>
+      <div class="hero-right">
+        <div class="hstat"><div class="hstat-n" id="h1">9.6K</div><div class="hstat-l">Products</div></div>
+        <div class="hstat"><div class="hstat-n" style="color:var(--neon-pink);text-shadow:var(--glow-pink)" id="h2">—</div><div class="hstat-l">Categories</div></div>
+        <div class="hstat"><div class="hstat-n" style="color:var(--neon-blue);text-shadow:var(--glow-blue)" id="h3">—</div><div class="hstat-l">Ratings</div></div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- CATEGORY SECTIONS (dynamically populated) -->
+  <div id="homeCatSections"></div>
+</div>
+
+<!-- BROWSE -->
+<div id="tab-browse" style="display:none">
+  <div class="sec-hdr">
+    <div class="sec-title">⚡ All Products</div>
+    <div class="sec-sub" id="browseSub">Loading…</div>
+  </div>
+  <div class="grid" id="browseGrid"><div class="loading" style="grid-column:1/-1"><span class="spin"></span>Loading…</div></div>
+  <div class="load-more-wrap"><button class="load-more" id="browseMore" onclick="loadMoreBrowse()" style="display:none">Load More ↓</button></div>
+</div>
+
+<!-- FOR YOU -->
+<div id="tab-foryou" style="display:none">
+  <div class="user-panel">
+    <div class="uavatar" id="uavatar">👤</div>
+    <div class="uinfo">
+      <h3 id="uname">Guest User</h3>
+      <p id="udesc">Select a user to get personalised recommendations</p>
+    </div>
+    <select id="userSelect" onchange="loadForYou()">
+      <option value="">👤 Browse as Guest</option>
+    </select>
+  </div>
+  <div class="sec-hdr">
+    <div class="sec-title">✨ Recommended For You</div>
+    <span class="ntag nt-blue">Collaborative Filtering</span>
+    <div class="sec-sub">Based on users with similar purchase behaviour</div>
+  </div>
+  <div class="grid" id="forYouGrid">
+    <div class="empty" style="grid-column:1/-1"><div class="empty-icon">🤖</div><div class="empty-ttl">Select a user above</div><p>AI will find products based on similar users</p></div>
+  </div>
+</div>
+
+<!-- CATEGORY -->
+<div id="tab-category" style="display:none">
+  <div class="sec-hdr">
+    <div class="sec-title">📂 Browse Categories</div>
+    <div class="sec-sub">20 product categories</div>
+  </div>
+  <div class="cat-row" id="catPills"></div>
+  <div class="grid" id="catGrid"><div class="loading" style="grid-column:1/-1"><span class="spin"></span>Loading…</div></div>
+  <div class="load-more-wrap"><button class="load-more" id="catMore" onclick="loadMoreCat()" style="display:none">Load More ↓</button></div>
+</div>
+
+<!-- SEARCH -->
+<div id="tab-search" style="display:none">
+  <div class="sec-hdr">
+    <div class="sec-title">🔍 Search Results</div>
+    <span class="ntag nt-pink">Keyword Match</span>
+    <div class="sec-sub" id="searchSub">Type in the search bar and press Enter</div>
+  </div>
+  <div class="grid" id="searchGrid">
+    <div class="empty"><div class="empty-icon">🔍</div><div class="empty-ttl">Search anything</div><p>Try "Sony", "gaming laptop", "wireless"…</p></div>
+  </div>
+</div>
+
+</main>
+
+<!-- MODAL -->
+<div class="mbg" id="mbg" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <button class="mclose" onclick="closeModal()">✕</button>
+    <div class="mgrid">
+      <div class="mimg-side">
+        <img id="mImg" src="" alt="" onerror="this.src='https://picsum.photos/seed/default/260/240'"/>
+      </div>
+      <div class="minfo">
+        <div id="mCat" class="mcat"></div>
+        <div id="mBrand" class="mbrand"></div>
+        <div id="mName" class="mname"></div>
+        <div id="mStars" class="mstars"></div>
+        <div id="mPrice" class="mprice"></div>
+        <div id="mDesc" class="mdesc"></div>
+        <div class="mactions">
+          <button class="mbtn-p" onclick="addCart()">🛒 Add to Cart</button>
+          <button class="mbtn-s" onclick="addWish()">♡ Wishlist</button>
+        </div>
+        <div class="mrecs-title">Similar Products <span class="ntag nt-green" style="font-size:9px">Content-Based</span></div>
+        <div class="mrecs" id="mRecs"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────
+let currentTab='home', browseLoaded=false, browsePage=0;
+let catLoaded=false, catPage=0, selectedCat='';
+let currentUser='', currentProduct=null;
+
+// ── UTILS ──────────────────────────────────────────────
+const api=url=>fetch(url).then(r=>r.json());
+const fmt=p=>{ const n=Number(p); return n?'₹'+n.toLocaleString('en-IN'):'N/A'; };
+
+function toast(msg,ms=2500){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),ms);
+}
+
+function stars(avg){
+  if(!avg) return '';
+  const f=Math.round(avg); return '★'.repeat(f)+'☆'.repeat(5-f);
+}
+
+// ── LOAD STATS ─────────────────────────────────────────
+async function loadStats(){
+  try{
+    const s=await api('/api/stats');
+    document.getElementById('stProds').textContent=s.products.toLocaleString();
+    document.getElementById('stRatings').textContent=s.ratings.toLocaleString();
+    document.getElementById('stUsers').textContent=s.categories;
+    document.getElementById('stCats').textContent=s.categories;
+    document.getElementById('h1').textContent=s.products.toLocaleString();
+    document.getElementById('h2').textContent=s.categories;
+    document.getElementById('h3').textContent=s.ratings.toLocaleString()+'+';
+  }catch(e){}
+}
+
+// ── CARD BUILDER ───────────────────────────────────────
+function buildCard(p,idx=99){
+  const el=document.createElement('div');
+  el.className='card';
+  let bdg='';
+  if(idx<3)      bdg='<span class="card-bdg bdg-hot">🔥 HOT</span>';
+  else if(idx<8) bdg='<span class="card-bdg bdg-top">⚡ TOP</span>';
+  else if(idx<15)bdg='<span class="card-bdg bdg-new">✨ NEW</span>';
+
+  const imgSrc = p.image_url || `https://picsum.photos/seed/${p.product_id}/300/220`;
+  const priceHtml = p.price ? `<div class="card-price">${fmt(p.price)}<small>${p.actual_price && p.price < parseFloat(String(p.actual_price).replace(/[₹,]/g,'')) ? '<s style="color:var(--muted);font-size:10px;font-weight:400">'+p.actual_price+'</s>' : 'INR'}</small></div>` : '';
+
+  el.innerHTML=`
+    <div class="card-img">
+      <img src="${imgSrc}" alt="${p.name}"
+           loading="lazy"
+           onerror="this.src='https://picsum.photos/seed/${p.product_id}x/300/220'"/>
+      ${bdg}
+    </div>
+    <div class="card-body">
+      <div class="card-brand">${p.brand||''}</div>
+      <div class="card-cat">${p.category}</div>
+      <div class="card-name">${p.name}</div>
+      <div class="card-desc">${p.description||''}</div>
+      <div class="card-bottom">
+        ${priceHtml}
+        ${p.avg_rating?`<div class="card-stars">${stars(p.avg_rating)} <span style="font-size:10px;color:var(--muted)">(${(p.rating_count||0).toLocaleString()})</span></div>`:''}
+      </div>
+      <button class="card-btn">View Details</button>
+    </div>`;
+  el.addEventListener('click',()=>openModal(p));
+  return el;
+}
+
+function renderGrid(id,products,append=false){
+  const g=document.getElementById(id);
+  if(!append) g.innerHTML='';
+  if(!products||!products.length){
+    if(!append) g.innerHTML='<div class="empty"><div class="empty-icon">🛒</div><div class="empty-ttl">No products found</div></div>';
+    return;
+  }
+  const baseIdx=append?9999:0;
+  products.forEach((p,i)=>g.appendChild(buildCard(p,baseIdx+i)));
+}
+
+// ── TAB SWITCH ─────────────────────────────────────────
+function switchTab(tab,btn){
+  document.querySelectorAll('.ntab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  ['home','browse','foryou','category','search'].forEach(t=>
+    document.getElementById('tab-'+t).style.display=(t===tab?'':'none')
+  );
+  currentTab=tab;
+  if(tab==='browse'&&!browseLoaded) loadBrowse();
+  if(tab==='category'&&!catLoaded)  loadCategoryTab();
+}
+
+// ── HOME ───────────────────────────────────────────────
+const CAT_ICONS={'Smartphones':'📱','Laptops':'💻','Smartwatches':'⌚','Earbuds & TWS':'🎧','Headphones & Earphones':'🎵','Speakers':'🔊','Televisions':'📺','Cameras & Photography':'📷','Storage & Memory':'💾','Power Banks':'🔋','Cables & Chargers':'🔌','Computer Accessories':'🖱️','Home & Office':'🏠','Smart Home & Networking':'🏡','Grooming & Personal Care':'💈','Other Electronics':'⚡'};
+const CAT_COLORS=['nt-green','nt-pink','nt-blue','nt-purple'];
+
+async function loadHome(){
+  // Load category sections
+  try{
+    const counts=await api('/api/category_counts');
+    const container=document.getElementById('homeCatSections');
+    container.innerHTML='';
+    const mainCats=['Smartphones','Laptops','Smartwatches','Earbuds & TWS','Headphones & Earphones','Speakers','Televisions','Cameras & Photography','Storage & Memory','Power Banks','Cables & Chargers','Computer Accessories'];
+    const catsToShow=mainCats.filter(c=>counts[c]&&counts[c]>0);
+    let ci=0;
+    for(const cat of catsToShow){
+      const section=document.createElement('div');
+      section.className='cat-section';
+      const icon=CAT_ICONS[cat]||'📦';
+      const tagCls=CAT_COLORS[ci%CAT_COLORS.length];
+      section.innerHTML=`
+        <div class="sec-hdr">
+          <div class="sec-title">${icon} ${cat}</div>
+          <span class="ntag ${tagCls}">${counts[cat]} products</span>
+        </div>
+        <div class="hscroll" id="home-cat-${ci}"><div class="loading"><span class="spin"></span>Loading...</div></div>`;
+      container.appendChild(section);
+      // Load products for this category
+      loadCatSection(cat,`home-cat-${ci}`);
+      ci++;
+    }
+  }catch(e){ console.error('Failed to load category sections',e); }
+}
+
+async function loadCatSection(cat,gridId){
+  const prods=await api(`/api/top/${encodeURIComponent(cat)}?n=10`);
+  const grid=document.getElementById(gridId);
+  if(!grid)return;
+  grid.innerHTML='';
+  prods.forEach((p,i)=>grid.appendChild(buildCard(p,i)));
+  // Add "See All" button
+  const seeAll=document.createElement('div');
+  seeAll.className='see-all';
+  seeAll.innerHTML='<div class="arrow">→</div>See All';
+  seeAll.addEventListener('click',()=>{
+    const btn=document.querySelector('[data-tab="category"]');
+    switchTab('category',btn);
+    // Auto-select this category after tab loads
+    setTimeout(()=>{
+      const pills=document.querySelectorAll('.cpill');
+      pills.forEach(p=>{ if(p.textContent===cat){ p.click(); } });
+    },500);
+  });
+  grid.appendChild(seeAll);
+}
+
+// ── BROWSE ─────────────────────────────────────────────
+async function loadBrowse(){
+  browsePage=0;
+  document.getElementById('browseSub').textContent='Loading…';
+  const data=await api('/api/products?page=0');
+  document.getElementById('browseSub').textContent='Electronics products — showing 24 at a time';
+  renderGrid('browseGrid',data);
+  browseLoaded=true;
+  browsePage=1;
+  document.getElementById('browseMore').style.display='inline-block';
+}
+async function loadMoreBrowse(){
+  const btn=document.getElementById('browseMore');
+  btn.textContent='Loading…';
+  const data=await api(`/api/products?page=${browsePage}`);
+  renderGrid('browseGrid',data,true);
+  browsePage++;
+  btn.textContent='Load More ↓';
+  if(!data.length) btn.style.display='none';
+}
+
+// ── POPULATE CAT FILTER (runs early) ──────────────────
+async function populateCatFilter(){
+  try{
+    const cats=await api('/api/categories');
+    const sel=document.getElementById('catFilter');
+    sel.innerHTML='<option value="">All Categories</option>';
+    cats.forEach(c=>{
+      const o=document.createElement('option');
+      o.value=c; o.textContent=c; sel.appendChild(o);
+    });
+  }catch(e){}
+}
+
+// ── CATEGORIES ─────────────────────────────────────────
+async function loadCategoryTab(){
+  const [cats,prods]=await Promise.all([api('/api/categories'),api('/api/products?page=0')]);
+
+  // Build pills
+  const pills=document.getElementById('catPills');
+  pills.innerHTML='';
+  const allP=document.createElement('button');
+  allP.className='cpill active'; allP.textContent='📦 All';
+  allP.onclick=()=>selectCat('',allP);
+  pills.appendChild(allP);
+  cats.forEach(c=>{
+    const b=document.createElement('button');
+    b.className='cpill'; b.textContent=c;
+    b.onclick=()=>selectCat(c,b);
+    pills.appendChild(b);
+  });
+
+  renderGrid('catGrid',prods);
+  catLoaded=true; catPage=1;
+  document.getElementById('catMore').style.display='inline-block';
+}
+
+async function selectCat(cat,pill){
+  document.querySelectorAll('.cpill').forEach(p=>p.classList.remove('active'));
+  pill.classList.add('active');
+  selectedCat=cat; catPage=0;
+  document.getElementById('catGrid').innerHTML='<div class="loading" style="grid-column:1/-1"><span class="spin"></span>Loading…</div>';
+  const data=await api(cat?`/api/category/${encodeURIComponent(cat)}?page=0`:'/api/products?page=0');
+  renderGrid('catGrid',data);
+  catPage=1;
+  document.getElementById('catMore').style.display=data.length?'inline-block':'none';
+}
+async function loadMoreCat(){
+  const btn=document.getElementById('catMore');
+  btn.textContent='Loading…';
+  const url=selectedCat?`/api/category/${encodeURIComponent(selectedCat)}?page=${catPage}`:`/api/products?page=${catPage}`;
+  const data=await api(url);
+  renderGrid('catGrid',data,true);
+  catPage++;
+  btn.textContent='Load More ↓';
+  if(!data.length) btn.style.display='none';
+}
+
+// ── FOR YOU ────────────────────────────────────────────
+function loadUsers(){
+  const sel=document.getElementById('userSelect');
+  for(let i=1;i<=50;i++){
+    const uid='U'+String(i).padStart(5,'0');
+    const o=document.createElement('option');
+    o.value=uid; o.textContent=`User ${uid}`;
+    sel.appendChild(o);
+  }
+}
+async function loadForYou(){
+  const user=document.getElementById('userSelect').value;
+  currentUser=user;
+  const hdr=document.getElementById('hdrUser');
+  if(!user){
+    document.getElementById('uavatar').textContent='👤';
+    document.getElementById('uname').textContent='Guest User';
+    document.getElementById('udesc').textContent='Select a user to get personalised recommendations';
+    hdr.textContent='Guest';
+    document.getElementById('forYouGrid').innerHTML='<div class="empty"><div class="empty-icon">🤖</div><div class="empty-ttl">Select a user above</div></div>';
+    return;
+  }
+  document.getElementById('uavatar').textContent='🧑';
+  document.getElementById('uname').textContent='User '+user;
+  document.getElementById('udesc').textContent='Computing via Collaborative Filtering…';
+  hdr.textContent=user;
+  document.getElementById('forYouGrid').innerHTML='<div class="loading" style="grid-column:1/-1"><span class="spin"></span>Running CF algorithm…</div>';
+  const recs=await api(`/api/recommend/cf/${user}`);
+  document.getElementById('udesc').textContent=recs.length+' personalised picks found';
+  renderGrid('forYouGrid',recs);
+}
+function gotoForYou(){
+  const btn=document.querySelector('[data-tab="foryou"]');
+  switchTab('foryou',btn);
+}
+
+// ── SEARCH ─────────────────────────────────────────────
+async function doSearch(){
+  const cat=document.getElementById('catFilter').value;
+  let q=document.getElementById('searchInput').value.trim();
+  // If category selected but no query, search by category name
+  if(!q&&cat) q=cat;
+  if(!q){toast('Enter a search term');return;}
+  const btn=document.querySelector('[data-tab="search"]');
+  switchTab('search',btn);
+  const label=cat?`"${q}" in ${cat}`:`"${q}"`;
+  document.getElementById('searchSub').textContent=`Searching ${label}...`;
+  document.getElementById('searchGrid').innerHTML='<div class="loading" style="grid-column:1/-1"><span class="spin"></span>Searching...</div>';
+  // Build search query: append category to query for filtering
+  let searchQ=q;
+  if(cat&&!q.toLowerCase().includes(cat.toLowerCase())) searchQ=q+' '+cat;
+  const data=await api(`/api/search?q=${encodeURIComponent(searchQ)}`);
+  document.getElementById('searchSub').textContent=`${data.length} results for ${label}`;
+  renderGrid('searchGrid',data);
+}
+
+// ── MODAL ──────────────────────────────────────────────
+async function openModal(p){
+  let full=p;
+  try{full=await api(`/api/product/${p.product_id}`);}catch(e){}
+  currentProduct=full;
+  const pid=full.product_id;
+
+  document.getElementById('mImg').src=full.image_url||`https://picsum.photos/seed/${pid}/260/240`;
+  document.getElementById('mCat').textContent=full.category;
+  document.getElementById('mBrand').textContent=full.brand||'';
+  document.getElementById('mName').textContent=full.name;
+  const mPriceEl=document.getElementById('mPrice');
+  if(full.price){
+    let priceStr=fmt(full.price);
+    if(full.actual_price && full.actual_price!=='nan') priceStr+=` <span style="font-size:14px;color:var(--muted);text-decoration:line-through;font-weight:400">${full.actual_price}</span>`;
+    mPriceEl.innerHTML=priceStr;
+  }else{mPriceEl.textContent='Price N/A';}
+  document.getElementById('mDesc').textContent=full.description||'';
+  document.getElementById('mStars').innerHTML=full.avg_rating
+    ?`${stars(full.avg_rating)} <span>${full.avg_rating} (${(full.rating_count||0).toLocaleString()} ratings)</span>`
+    :'No ratings yet';
+
+  const mRecs=document.getElementById('mRecs');
+  mRecs.innerHTML='<div class="loading"><span class="spin"></span></div>';
+  mRecs.scrollLeft=0;
+  document.getElementById('mbg').classList.add('open');
+
+  const recs=await api(`/api/recommend/content/${pid}`);
+  mRecs.innerHTML='';
+  if(!recs.length){mRecs.innerHTML='<span style="color:var(--muted);font-size:12px">No similar products</span>';return;}
+  recs.forEach(r=>{
+    const mc=document.createElement('div');
+    mc.className='mc';
+    const ri=r.image_url||`https://picsum.photos/seed/${r.product_id}/120/75`;
+    mc.innerHTML=`<img src="${ri}" alt="${r.name}" loading="lazy" onerror="this.src='https://picsum.photos/seed/${r.product_id}x/120/75'"/>
+      <div class="mc-body"><div class="mc-name">${r.name}</div><div class="mc-price">${fmt(r.price)}</div></div>`;
+    mc.addEventListener('click',()=>openModal(r));
+    mRecs.appendChild(mc);
+  });
+}
+
+function closeModal(){document.getElementById('mbg').classList.remove('open');}
+function addCart(){if(currentProduct)toast(`✅ "${currentProduct.name.slice(0,30)}…" added to cart!`);}
+function addWish(){if(currentProduct)toast(`❤️ Saved to wishlist!`);}
+
+// ── INIT ───────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded',()=>{
+  loadStats();
+  populateCatFilter();
+  loadHome();
+  loadUsers();
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+});
+</script>
+</body>
+</html>
