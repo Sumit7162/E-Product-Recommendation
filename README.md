@@ -20,7 +20,8 @@ amazon_recommender/
 ├── generate_data.py    ← Run once to create dataset
 ├── requirements.txt    ← Python dependencies
 ├── data/
-│   ├── products.csv    ← 100 Amazon Electronics products
+│   ├── electronics_product.csv
+|   ├── products.csv    ← 100 Amazon Electronics products
 │   └── ratings.csv     ← 4800+ user ratings (300 users)
 └── templates/
     └── index.html      ← Full frontend UI
